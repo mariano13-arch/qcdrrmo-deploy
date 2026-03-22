@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, shrink-to-fit=no"
+    />
+    <title>Windy Weather Map</title>
+
+    <style>
+      html,
+      body,
+      #windy,
+      #app-shell {
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        padding: 0;
+        overflow: hidden;
+        background: #050505;
+        font-family: Arial, sans-serif;
+      }
+
+      #status {
+        position: absolute;
+        top: 12px;
+        left: 12px;
+        z-index: 99999;
+        background: rgba(0, 0, 0, 0.72);
+        color: #7dd3fc;
+        border: 1px solid rgba(14, 165, 233, 0.6);
+        padding: 8px 10px;
+        font-size: 11px;
+        letter-spacing: 0.08em;
+      }
+
+      #error {
+        position: absolute;
+        inset: 0;
+        z-index: 99998;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        background: #050505;
+        color: #fca5a5;
+        text-align: center;
+        padding: 24px;
+        box-sizing: border-box;
+      }
+
+      #error .box {
+        max-width: 680px;
+        border: 1px solid rgba(239, 68, 68, 0.5);
+        background: rgba(127, 29, 29, 0.18);
+        padding: 18px 20px;
+      }
+
+      #error code {
+        color: #fde68a;
+      }
+    </style>
+
+    <script src="https://unpkg.com/leaflet@1.4.0/dist/leaflet.js"></script>
+    <script src="https://api.windy.com/assets/map-forecast/libBoot.js"></script>
+  </head>
+  <body>
+    <div id="app-shell">
+      <div id="status">LOADING WINDY MAP...</div>
+      <div id="windy"></div>
+
+      <div id="error">
+        <div class="box">
+          <div style="font-weight: bold; margin-bottom: 10px">
+            WINDY MAP FAILED TO LOAD
+          </div>
+          <div style="line-height: 1.6">
+            Check your Windy API key inside
+            <code>public/windy-map.html</code>.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const statusEl = document.getElementById("status");
+      const errorEl = document.getElementById("error");
+
+      const urlParams = new URLSearchParams(window.location.search);
+      const startLat = Number(urlParams.get("lat") || "14.676");
+      const startLon = Number(urlParams.get("lon") || "121.0437");
+      const startZoom = Number(urlParams.get("zoom") || "9");
+      const startOverlay = urlParams.get("overlay") || "wind";
+
+      const WINDY_KEY = "bUCKAygWwNgANdxn0BQeUbuHwZ1BUDVZ";
+
+      function showError(message) {
+        statusEl.style.display = "none";
+        errorEl.style.display = "flex";
+        if (message) {
+          errorEl.querySelector(".box").innerHTML = `
+            <div style="font-weight:bold; margin-bottom:10px;">WINDY MAP FAILED TO LOAD</div>
+            <div style="line-height:1.6;">${message}</div>
+          `;
+        }
+      }
+
+      if (!WINDY_KEY) {
+        showError(
+          "Paste your Windy API key into <code>WINDY_KEY</code> inside <code>public/windy-map.html</code>."
+        );
+      } else if (typeof windyInit !== "function") {
+        showError(
+          "Windy library was not loaded. Check your internet connection and try again."
+        );
+      } else {
+        const options = {
+          key: WINDY_KEY,
+          verbose: false,
+          lat: startLat,
+          lon: startLon,
+          zoom: startZoom,
+          overlay: startOverlay,
+          level: "surface",
+          product: "gfs",
+        };
+
+        try {
+          windyInit(options, (windyAPI) => {
+            const { store, map } = windyAPI;
+
+            store.set("overlay", startOverlay);
+            store.set("level", "surface");
+            store.set("product", "gfs");
+
+            if (map && typeof map.setView === "function") {
+              map.setView([startLat, startLon], startZoom);
+            }
+
+            statusEl.textContent = "WINDY LIVE MAP READY";
+            setTimeout(() => {
+              statusEl.style.opacity = "0.75";
+            }, 1200);
+          });
+        } catch (err) {
+          console.error("Windy init error:", err);
+          showError(
+            "Windy initialization failed. Recheck the API key and make sure the Windy scripts are loading correctly."
+          );
+        }
+      }
+    </script>
+  </body>
+</html>
